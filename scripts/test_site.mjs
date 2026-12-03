@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile, mkdir} from 'node:fs/promises';
-import {resolve, extname} from 'node:path';
+import {resolve, extname, relative, isAbsolute, sep} from 'node:path';
 import {once} from 'node:events';
 import {openBrowser} from './site_browser.mjs';
 const [chromium, directory='target/site-preview'] = process.argv.slice(2);
@@ -15,7 +15,8 @@ const server=createServer(async(req,res)=>{
     if(!pathname.startsWith('/latch/')){res.writeHead(404);res.end();return;}
     if(pathname.endsWith('/'))pathname+='index.html';
     const path=resolve(root,pathname.slice('/latch/'.length));
-    if(!path.startsWith(root+'/')){res.writeHead(403);res.end();return;}
+    const local=relative(root,path);
+    if(local==='..' || local.startsWith('..'+sep) || isAbsolute(local)){res.writeHead(403);res.end();return;}
     const content=await readFile(path);
     res.writeHead(200,{'Content-Type':types[extname(path)]||'text/plain'});res.end(content);
   }catch{res.writeHead(404);res.end();}
