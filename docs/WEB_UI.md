@@ -225,6 +225,9 @@ ring resnapshots lagging observers; reconnect always starts with a full snapshot
 regardless of Last-Event-ID. Sequence IDs are per server instance and are never
 SQLite event cursors. Durable transcript/sidebar state is reduced from kernel
 events on resume; transient assistant deltas belong only to the live server.
+The reconnect snapshot supersedes older pending refreshes, including their
+errors. Closing a subscription aborts its fetch and ignores late callbacks, so
+an obsolete connection cannot restore stale state or reopen authentication.
 Disconnecting an observer does not disconnect the controller. Streaming output
 is relayed in order so a full output channel cannot silently lose durable events.
 
@@ -253,6 +256,7 @@ transport fixture in Chromium (Node 22+; no npm packages or provider calls):
 
 ```sh
 node scripts/test_web_markdown.mjs
+node scripts/test_web_transport.mjs
 node scripts/test_web_setup.mjs /path/to/chromium
 node scripts/test_web_sessions.mjs /path/to/chromium
 ```
@@ -260,7 +264,9 @@ node scripts/test_web_sessions.mjs /path/to/chromium
 This checks first-run and configured startup, credential modes, rejected/pending
 saves, model selection, live refresh, preserved drafts, custom models and mobile
 layout, session selection across filters, deletion confirmation/cancel/retry and current-session protection, plus chat table alignment, escaping, streaming and scrolling. The
-Markdown parser checks need only Node; browser layout checks need Chromium.
+Markdown parser and subscription lifecycle checks need only Node; browser
+layout checks need Chromium. The lifecycle checks cover coalesced refreshes,
+close during a pending request, reconnect ordering, and queued callbacks.
 Both are development-only dependencies.
 
 ## TUI control parity

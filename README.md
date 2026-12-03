@@ -124,6 +124,8 @@ and enter the token printed by the remote process.
 Web support is included in the Linux, Windows, and Apple Silicon macOS binaries. See the [Web guide](docs/WEB_UI.md) for resume, controls and
 connection details. The [review prototype](web/prototype/README.md) remains a
 standalone example; the [integration plan](docs/WEB_UI_PLAN.md) records the scope.
+After a connection interruption, the browser resynchronizes with the server's
+current session state.
 
 ## Working safely
 

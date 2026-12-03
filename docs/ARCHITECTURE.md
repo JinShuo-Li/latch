@@ -23,6 +23,8 @@ store or trigger its write-capable startup migration/projection rebuild. The
 active agent retains its kernel-owned store. Its browser projection uses the
 shared `latch-ui` transcript, diff, sidebar, agent and group reducers. SSE
 reconnects reconstruct current state without owning history or cancelling runs.
+`web/app/transport.js` discards refreshes superseded by a reconnect snapshot;
+closing a subscription aborts its pending fetch and suppresses late callbacks.
 Authentication, same-origin checks, command receipts and media routes remain
 transport concerns. See [the Web guide](WEB_UI.md) for contracts and module
 ownership. Windows Web execution uses the same embedded native boundary as

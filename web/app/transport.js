@@ -22,32 +22,49 @@ export function subscribe(onSnapshot, onConnection, onError) {
   let dirty = false;
   let timer;
   let closed = false;
+  let revision = 0;
+  const controller = new AbortController();
   const refresh = async () => {
     if (closed) return;
     if (refreshing) { dirty = true; return; }
     refreshing = true;
-    try { onSnapshot(await api('/api/bootstrap')); onConnection(true); }
-    catch (error) { onError(error); }
+    const startedAt = revision;
+    try {
+      const snapshot = await api('/api/bootstrap', {signal:controller.signal});
+      // A reconnect's full snapshot supersedes requests started before it.
+      if (closed || startedAt !== revision) return;
+      onSnapshot(snapshot);
+      if (!closed) onConnection(true);
+    }
+    catch (error) { if (!closed && startedAt === revision) onError(error); }
     finally {
       refreshing = false;
       if (dirty && !closed) { dirty = false; clearTimeout(timer); timer = setTimeout(() => { timer = undefined; refresh(); }, 100); }
     }
   };
   events.addEventListener('snapshot', event => {
-    try { onSnapshot(JSON.parse(event.data)); onConnection(true); }
+    if (closed) return;
+    try {
+      const snapshot = JSON.parse(event.data);
+      revision++;
+      onSnapshot(snapshot);
+      if (!closed) onConnection(true);
+    }
     catch { onError(new Error('Could not read session state. Reconnect to Latch.')); }
   });
-  events.addEventListener('heartbeat', () => onConnection(true));
+  events.addEventListener('heartbeat', () => { if (!closed) onConnection(true); });
   events.addEventListener('changed', () => {
+    if (closed) return;
     onConnection(true);
     if (refreshing) dirty = true;
     else if (!timer) timer = setTimeout(() => { timer = undefined; refresh(); },100);
   });
-  events.onopen = () => onConnection(true);
+  events.onopen = () => { if (!closed) onConnection(true); };
   events.onerror = () => {
+    if (closed) return;
     onConnection(false);
     // Detect an expired cookie/server restart instead of retrying invisibly.
     clearTimeout(timer); timer = setTimeout(() => { timer = undefined; refresh(); },1000);
   };
-  return () => { closed = true; clearTimeout(timer); events.close(); };
+  return () => { closed = true; clearTimeout(timer); controller.abort(); events.close(); };
 }

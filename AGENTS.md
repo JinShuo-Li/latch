@@ -196,7 +196,9 @@ Optional browser setup regressions: `node scripts/test_web_setup.mjs <chromium>`
 (Node 22+ and Chromium; isolated transport fixtures, no provider calls; development
 only). Session management regressions: `node scripts/test_web_sessions.mjs <chromium>`
 (same dependencies and isolated transport). `node scripts/test_web_markdown.mjs` checks Markdown parsing without a
-browser. `web/app/markdown.js` owns browser formatting, including tables; keep
+browser. `node scripts/test_web_transport.mjs` checks subscription cancellation
+and reconnect ordering without a browser (Node 22+).
+`web/app/markdown.js` owns browser formatting, including tables; keep
 live text, assistant cells and agent reports on the same escaped renderer.
 Default interactive startup requires a resolved config file or explicit
 profile overrides; missing config opens setup, never a displayed fallback account.
